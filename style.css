@@ -217,6 +217,10 @@ a-scene canvas {
   border: 0;
 }
 
+.btn.primary .icon-badge--vr {
+  color: var(--accent-ink);
+}
+
 .icon-badge--audio-on {
   color: var(--blue);
   background: transparent;
@@ -950,8 +954,11 @@ table.results td {
   }
 
   .brand {
-    font-size: 1rem;
+    font-size: 0.96rem;
     margin-left: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .topbar {
@@ -960,22 +967,17 @@ table.results td {
     padding-top: max(8px, env(safe-area-inset-top));
     padding-left: max(10px, env(safe-area-inset-left));
     padding-right: max(10px, env(safe-area-inset-right));
-    gap: 8px;
+    gap: 6px;
   }
 
   .topbar-actions {
     width: auto;
     margin-left: auto;
+    flex-shrink: 0;
     justify-content: flex-end;
     flex-wrap: nowrap;
     gap: 5px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .topbar-actions::-webkit-scrollbar {
-    display: none;
+    overflow: visible;
   }
 
   .topbar-actions .btn {
@@ -989,6 +991,20 @@ table.results td {
 
   .topbar-actions .btn-icon-text {
     gap: 4px;
+  }
+
+  @media (orientation: portrait) {
+    #btnVR {
+      width: 36px;
+      min-width: 36px;
+      height: 36px;
+      padding: 0;
+      gap: 0;
+    }
+
+    #btnVR span:last-child {
+      display: none;
+    }
   }
 
   .sidebar .btn.wide small {
