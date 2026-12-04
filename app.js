@@ -48,6 +48,48 @@
   function camYaw() { const f = camForward(); return Math.atan2(-f.x, -f.z); }
   function platform() { return S.inVR ? 'vr' : (IS_MOBILE ? 'celular' : 'desktop'); }
 
+  function applyVRModeUI(active) {
+    document.body.classList.toggle('vr-active', !!active);
+    if (active) {
+      UI.closeMenu();
+      UI.hideInfo();
+      if ($('#modal') && !$('#modal').hidden) UI.closeModal();
+    } else if (S.selected && S.mode === 'explore') {
+      UI.showInfo(S.selected);
+    }
+  }
+
+  async function requestVRFullscreen() {
+    const target = document.documentElement;
+    if (document.fullscreenElement || !target || !target.requestFullscreen) return;
+    try {
+      await target.requestFullscreen();
+    } catch (e) {}
+  }
+
+  async function exitVRFullscreen() {
+    if (!document.fullscreenElement || !document.exitFullscreen) return;
+    try {
+      await document.exitFullscreen();
+    } catch (e) {}
+  }
+
+  async function exitVRMode() {
+    if (!S.inVR && !(scene && scene.is('vr-mode')) && !document.fullscreenElement) return;
+    S.inVR = false;
+    if (scene && scene.is('vr-mode') && scene.exitVR) {
+      try { scene.exitVR(); } catch (e) {}
+    }
+    await exitVRFullscreen();
+    applyVRModeUI(false);
+    if (VRUI.el) VRUI.el.object3D.visible = false;
+    if (Gaze.group) Gaze.group.visible = false;
+    if (S.mode === 'enter') Enter.exit(true);
+    resetLook();
+    placeModel();
+    UI.toast('Modo VR encerrado.');
+  }
+
   function centerOfIndexed(geo) {
     const pos = geo.attributes.position, idx = geo.index ? geo.index.array : null;
     const min = new THREE.Vector3(Infinity, Infinity, Infinity), max = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
@@ -168,7 +210,7 @@
     const aspect = viewportAspect();
     const hfov = Math.atan(Math.tan(vfov) * aspect);
     const half = Math.min(vfov, hfov);
-    const pad = aspect < 1 ? 1.32 : 1.0;
+    const pad = aspect < 1 ? 1.55 : 1.0;
     const r = (s) => ((0.09 * s * 1.2) / Math.tan(half)) * pad;
     if (scale <= 8) return r(8);
     return r(scale) * 0.75;
@@ -183,7 +225,7 @@
     if (S.inVR) {
       const c = camWorldPos(), yaw = camYaw(), d = VR_DIST[S.scale] * S.zoom;
       S.baseYaw = yaw;
-      p.position.set(c.x - Math.sin(yaw) * d, c.y - 0.1, c.z - Math.cos(yaw) * d);
+      p.position.set(c.x - Math.sin(yaw) * d, c.y - 0.15, c.z - Math.cos(yaw) * d);
       p.rotation.set(0, yaw, 0);
       VRUI.place();
     } else {
@@ -192,10 +234,10 @@
       const infoEl = $('#info');
       const quizEl = $('#quizBar');
       const hasBottomSheet = isNarrow && ((infoEl && !infoEl.hidden) || (quizEl && !quizEl.hidden));
-      const baseY = 1.55;
-      const mobileLift = isNarrow ? (hasBottomSheet ? 0.95 : 0.68) : 0;
+      const baseY = isNarrow ? 1.32 : 1.55;
+      const offsetY = isNarrow ? (hasBottomSheet ? -0.18 : -0.06) : 0;
       p.rotation.set(0, 0, 0);
-      p.position.set(0, baseY + mobileLift, -fitDistance(S.scale) * S.zoom);
+      p.position.set(0, baseY + offsetY, -fitDistance(S.scale) * S.zoom);
     }
   }
 
@@ -676,7 +718,7 @@
       this.sig = sig;
       this.buttons.forEach((b) => { this.group.remove(b); b.material.map.dispose(); b.material.dispose(); b.geometry.dispose(); });
       this.buttons = [];
-      const perRow = 4, w = 0.185, h = 0.07, gap = 0.012;
+      const perRow = 4, w = 0.185, h = 0.062, gap = 0.015;
       list.forEach((b, i) => {
         const row = Math.floor(i / perRow), col = i % perRow;
         const nRow = Math.min(perRow, list.length - row * perRow);
@@ -684,7 +726,7 @@
         const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
         const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false }));
         mesh.renderOrder = 1001;
-        mesh.position.set((col - (nRow - 1) / 2) * (w + gap), -0.2 - gap - h / 2 - row * (h + gap), 0.001);
+        mesh.position.set((col - (nRow - 1) / 2) * (w + gap), -0.2 - gap * 2 - h / 2 - row * (h + gap), 0.001);
         mesh.userData = { btn: b.id, label: b.label, primary: b.primary, cv };
         this.drawButton(mesh, false);
         this.group.add(mesh); this.buttons.push(mesh);
@@ -865,7 +907,44 @@
         $('#modal').dataset.modalKind = 'about';
         this.modal('Sobre e créditos', $('#tplAbout').content.cloneNode(true));
       });
-      $('#btnVR').addEventListener('click', () => scene.enterVR());
+      $('#btnVR').addEventListener('click', () => {
+        UI.confirm(
+          'Entrar em Realidade Virtual',
+          'Deseja entrar no modo de Realidade Virtual agora?',
+          'Sim',
+          'Não',
+          async () => {
+            await requestVRFullscreen();
+            if (navigator.xr && navigator.xr.isSessionSupported) {
+              try {
+                const ok = await navigator.xr.isSessionSupported('immersive-vr');
+                if (ok) {
+                  S.inVR = true;
+                  applyVRModeUI(true);
+                  scene.enterVR();
+                  return;
+                }
+              } catch (e) {}
+            }
+            S.inVR = true;
+            applyVRModeUI(true);
+            if (VRUI.el) VRUI.el.object3D.visible = true;
+            if (IS_MOBILE && screen.orientation && screen.orientation.lock) {
+              try { await screen.orientation.lock('landscape'); } catch (e) {}
+            }
+            placeModel();
+            VRUI.place();
+            VRUI.refresh();
+            UI.toast('Modo VR ativado. Pressione Esc para sair.');
+          }
+        );
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement && S.inVR && !(scene && scene.is('vr-mode'))) {
+          exitVRMode();
+        }
+      });
 
       $('#infoClose').addEventListener('click', clearSelection);
       $('#btnSpeak').addEventListener('click', () => S.selected && Speech.speak(GROUP[S.selected].nome + '. ' + GROUP[S.selected].texto, true));
@@ -944,7 +1023,7 @@
     },
 
     showInfo(id) {
-      if (S.mode !== 'explore') return;
+      if (S.mode !== 'explore' || S.inVR) return;
       const g = GROUP[id];
       $('#infoTitle').textContent = g.nome; $('#infoText').textContent = g.texto;
       $('#info').hidden = false;
@@ -957,11 +1036,11 @@
 
     setMode() {
       const m = S.mode;
-      $('#pathBar').hidden = m !== 'path';
-      $('#enterBar').hidden = m !== 'enter';
-      $('#quizBar').hidden = m !== 'quiz';
+      $('#pathBar').hidden = m !== 'path' || S.inVR;
+      $('#enterBar').hidden = m !== 'enter' || S.inVR;
+      $('#quizBar').hidden = m !== 'quiz' || S.inVR;
       $('#listSection').hidden = m === 'quiz';
-      if (m !== 'explore') this.hideInfo(); else if (S.selected) this.showInfo(S.selected);
+      if (m !== 'explore' || S.inVR) this.hideInfo(); else if (S.selected) this.showInfo(S.selected);
       if (m === 'enter') {
         const cfg = S.enter.cfg, n = Enter.note();
         $('#enterTitle').textContent = cfg.titulo;
@@ -1137,7 +1216,12 @@
       if (!$('#splash').hidden) return;
       const tag = (e.target.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-      if (e.key === 'Escape') { if (S.mode !== 'explore') exitMode(); else { clearSelection(); this.closeMenu(); } return; }
+      if (e.key === 'Escape') {
+        if (S.inVR) { e.preventDefault(); exitVRMode(); return; }
+        if (S.mode !== 'explore') exitMode();
+        else { clearSelection(); this.closeMenu(); }
+        return;
+      }
       if (S.mode === 'path' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
         e.preventDefault(); return action(e.key === 'ArrowRight' ? 'next' : 'prev');
       }
@@ -1225,11 +1309,15 @@
 
       sc.addEventListener('enter-vr', () => {
         if (!sc.is('vr-mode')) return;
-        S.inVR = true; VRUI.el.object3D.visible = true;
+        S.inVR = true;
+        applyVRModeUI(true);
+        VRUI.el.object3D.visible = true;
         setTimeout(() => { if (S.mode === 'enter') { Enter.position(); VRUI.place(); } else placeModel(); VRUI.refresh(); }, 400);
       });
       sc.addEventListener('exit-vr', () => {
-        S.inVR = false; VRUI.el.object3D.visible = false; Gaze.group.visible = false;
+        S.inVR = false;
+        applyVRModeUI(false);
+        VRUI.el.object3D.visible = false; Gaze.group.visible = false;
         if (S.mode === 'enter') Enter.exit(true);
         resetLook(); placeModel();
       });
