@@ -168,7 +168,7 @@
     const aspect = viewportAspect();
     const hfov = Math.atan(Math.tan(vfov) * aspect);
     const half = Math.min(vfov, hfov);
-    const pad = aspect < 1 ? 1.24 : 1.0;
+    const pad = aspect < 1 ? 1.32 : 1.0;
     const r = (s) => ((0.09 * s * 1.2) / Math.tan(half)) * pad;
     if (scale <= 8) return r(8);
     return r(scale) * 0.75;
@@ -193,7 +193,7 @@
       const quizEl = $('#quizBar');
       const hasBottomSheet = isNarrow && ((infoEl && !infoEl.hidden) || (quizEl && !quizEl.hidden));
       const baseY = 1.55;
-      const mobileLift = isNarrow ? (hasBottomSheet ? 0.52 : 0.34) : 0;
+      const mobileLift = isNarrow ? (hasBottomSheet ? 0.95 : 0.68) : 0;
       p.rotation.set(0, 0, 0);
       p.position.set(0, baseY + mobileLift, -fitDistance(S.scale) * S.zoom);
     }
@@ -515,7 +515,7 @@
         tempo_ms: Math.round(performance.now() - q.t0), erros: q.erros, dica: q.dica, pulou, plataforma: platform(),
       });
     },
-    skip() { if (!S.quiz || q.locked) return; this.record(true); this.next(); },
+    skip() { if (!S.quiz || S.quiz.locked) return; this.record(true); this.next(); },
     next() {
       const q = S.quiz;
       q.i++;
@@ -1298,7 +1298,7 @@
     modelo.addEventListener('model-error', () => { txt.textContent = 'Erro ao abrir o modelo 3D.'; });
 
     if (navigator.xr && navigator.xr.isSessionSupported) {
-      navigator.xr.isSessionSupported('immersive-vr').then((ok) => { $('#btnVR').hidden = ok ? false : true; }).catch(() => {});
+      navigator.xr.isSessionSupported('immersive-vr').then((ok) => { $('#btnVR').hidden = !ok; }).catch(() => {});
     }
   });
 })();
