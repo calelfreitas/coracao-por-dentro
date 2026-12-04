@@ -515,7 +515,7 @@
         tempo_ms: Math.round(performance.now() - q.t0), erros: q.erros, dica: q.dica, pulou, plataforma: platform(),
       });
     },
-    skip() { if (!S.quiz || S.quiz.locked) return; this.record(true); this.next(); },
+    skip() { if (!S.quiz || q.locked) return; this.record(true); this.next(); },
     next() {
       const q = S.quiz;
       q.i++;
@@ -1297,8 +1297,10 @@
     });
     modelo.addEventListener('model-error', () => { txt.textContent = 'Erro ao abrir o modelo 3D.'; });
 
+    const btnVR = $('#btnVR');
+    if (btnVR) btnVR.hidden = false;
     if (navigator.xr && navigator.xr.isSessionSupported) {
-      navigator.xr.isSessionSupported('immersive-vr').then((ok) => { $('#btnVR').hidden = !ok; }).catch(() => {});
+      navigator.xr.isSessionSupported('immersive-vr').catch(() => {});
     }
   });
 })();
