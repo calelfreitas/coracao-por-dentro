@@ -57,6 +57,9 @@ kbd {
 
 .a-canvas,
 a-scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
   touch-action: none;
 }
 
@@ -350,12 +353,14 @@ a-scene canvas {
 
 .sidebar .btn.wide > span:last-child {
   line-height: 1.25;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .sidebar .btn.wide small {
   font-size: 0.85em;
   color: var(--muted);
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .word-blood {
@@ -421,7 +426,7 @@ a-scene canvas {
   right: 0;
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 12px;
   padding: 10px 16px;
   padding-top: max(10px, env(safe-area-inset-top));
   background: linear-gradient(to bottom, rgba(10, 12, 16, 0.92), rgba(10, 12, 16, 0.6));
@@ -430,7 +435,7 @@ a-scene canvas {
 .brand {
   font-size: 1.3rem;
   margin: 0;
-  margin-left: 8px;
+  margin-left: 4px;
   white-space: nowrap;
 }
 
@@ -448,7 +453,8 @@ a-scene canvas {
   margin-left: auto;
   display: flex;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  align-items: center;
   justify-content: flex-end;
 }
 
@@ -936,7 +942,7 @@ table.results td {
 /* ---------- celular ---------- */
 @media (max-width: 820px) {
   :root {
-    --fs: 16.5px;
+    --fs: 16px;
   }
 
   .only-mobile {
@@ -944,12 +950,12 @@ table.results td {
   }
 
   .brand {
-    font-size: 1.05rem;
-    margin-left: 2px;
+    font-size: 1rem;
+    margin-left: 0;
   }
 
   .topbar {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     padding: 8px 10px;
     padding-top: max(8px, env(safe-area-inset-top));
     padding-left: max(10px, env(safe-area-inset-left));
@@ -958,11 +964,11 @@ table.results td {
   }
 
   .topbar-actions {
-    width: 100%;
-    margin-left: 0;
-    justify-content: flex-start;
+    width: auto;
+    margin-left: auto;
+    justify-content: flex-end;
     flex-wrap: nowrap;
-    gap: 6px;
+    gap: 5px;
     overflow-x: auto;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
@@ -974,15 +980,19 @@ table.results td {
 
   .topbar-actions .btn {
     flex: 0 0 auto;
-    font-size: 0.84rem;
+    font-size: 0.8rem;
     padding: 6px 8px;
-    min-height: 38px;
+    min-height: 36px;
     gap: 4px;
     border-width: 1.5px;
   }
 
   .topbar-actions .btn-icon-text {
-    gap: 5px;
+    gap: 4px;
+  }
+
+  .sidebar .btn.wide small {
+    white-space: normal;
   }
 
   #btnRecenter {
@@ -997,7 +1007,7 @@ table.results td {
     top: 0;
     left: 0;
     bottom: 0;
-    width: min(340px, 88vw);
+    width: min(330px, 86vw);
     border-radius: 0 var(--radius) var(--radius) 0;
     z-index: 20;
     transform: translateX(-105%);
@@ -1048,7 +1058,7 @@ table.results td {
   }
 
   .toast {
-    top: 86px;
+    top: 72px;
   }
 }
 
