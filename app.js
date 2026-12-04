@@ -844,11 +844,11 @@
         action(b.dataset.action);
       }));
 
-      $('#btnMenu').addEventListener('click', () => this.toggleMenu());
-      $('#btnMenuClose').addEventListener('click', () => { this.closeMenu(); $('#btnMenu').focus(); });
+      $('#btnMenu').addEventListener('click', (e) => { e.stopPropagation(); this.toggleMenu(); });
+      $('#btnMenuClose').addEventListener('click', (e) => { e.stopPropagation(); this.closeMenu(); $('#btnMenu').focus(); });
       document.addEventListener('pointerdown', (e) => {
         const sb = $('#sidebar');
-        if (innerWidth <= 820 && sb.classList.contains('open') && !sb.contains(e.target) && e.target.id !== 'btnMenu') {
+        if (innerWidth <= 820 && sb.classList.contains('open') && !sb.contains(e.target) && !$('#btnMenu').contains(e.target)) {
           this.closeMenu();
         }
       });
