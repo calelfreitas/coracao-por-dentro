@@ -55,6 +55,14 @@ kbd {
   display: none !important;
 }
 
+body.vr-active #sidebar,
+body.vr-active #info,
+body.vr-active #pathBar,
+body.vr-active #enterBar,
+body.vr-active #quizBar {
+  display: none !important;
+}
+
 .a-canvas,
 a-scene canvas {
   display: block;
@@ -213,12 +221,15 @@ a-scene canvas {
 
 .icon-badge--vr {
   background: transparent;
-  color: #cbd5e1;
+  color: var(--accent-ink);
   border: 0;
 }
 
-.btn.primary .icon-badge--vr {
+.btn.primary .icon-badge--vr,
+#btnVR .icon-badge--vr,
+#btnVR svg {
   color: var(--accent-ink);
+  stroke: var(--accent-ink);
 }
 
 .icon-badge--audio-on {
@@ -991,20 +1002,6 @@ table.results td {
 
   .topbar-actions .btn-icon-text {
     gap: 4px;
-  }
-
-  @media (orientation: portrait) {
-    #btnVR {
-      width: 36px;
-      min-width: 36px;
-      height: 36px;
-      padding: 0;
-      gap: 0;
-    }
-
-    #btnVR span:last-child {
-      display: none;
-    }
   }
 
   .sidebar .btn.wide small {
