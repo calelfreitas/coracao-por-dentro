@@ -1004,6 +1004,20 @@ table.results td {
     gap: 4px;
   }
 
+  @media (orientation: portrait) {
+    #btnVR {
+      width: 36px;
+      min-width: 36px;
+      height: 36px;
+      padding: 0;
+      gap: 0;
+    }
+
+    #btnVR .vr-label {
+      display: none;
+    }
+  }
+
   .sidebar .btn.wide small {
     white-space: normal;
   }
