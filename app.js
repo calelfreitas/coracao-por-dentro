@@ -557,7 +557,7 @@
         tempo_ms: Math.round(performance.now() - q.t0), erros: q.erros, dica: q.dica, pulou, plataforma: platform(),
       });
     },
-    skip() { if (!S.quiz || q.locked) return; this.record(true); this.next(); },
+    skip() { if (!S.quiz || S.quiz.locked) return; this.record(true); this.next(); },
     next() {
       const q = S.quiz;
       q.i++;
@@ -570,10 +570,12 @@
 
       UI.confirm(
         'Encerrar desafio',
-        'Encerrar o desafio agora? As respostas até aqui serão mostradas.',
-        'Encerrar agora',
-        'Continuar desafio',
-        () => this.finish()
+        'Deseja encerrar o desafio agora?',
+        'Encerrar',
+        'Continuar',
+        () => this.finish(),
+        null,
+        true
       );
     },
     finish() {
@@ -1109,13 +1111,14 @@
       if (this._lastFocus && this._lastFocus.focus) this._lastFocus.focus();
     },
 
-    confirm(title, message, okLabel, cancelLabel, onConfirm, onCancel) {
+    confirm(title, message, okLabel, cancelLabel, onConfirm, onCancel, swap = false) {
       const box = document.createElement('div');
+      const okBtn = `<button type="button" class="btn primary" id="confirmOk">${okLabel}</button>`;
+      const cancelBtn = `<button type="button" class="btn" id="confirmCancel">${cancelLabel}</button>`;
       box.innerHTML = `
         <p>${message}</p>
         <div class="row" style="margin-top:14px">
-          <button type="button" class="btn" id="confirmCancel">${cancelLabel}</button>
-          <button type="button" class="btn primary" id="confirmOk">${okLabel}</button>
+          ${swap ? `${okBtn}${cancelBtn}` : `${cancelBtn}${okBtn}`}
         </div>
       `;
       this.modal(title, box);
