@@ -978,7 +978,7 @@ table.results td {
 
   .brand {
     font-size: 0.96rem;
-    margin-left: 0;
+    margin-left: 6px;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
