@@ -275,29 +275,31 @@
       if (hb) return { type: 'button', id: hb.object.userData.btn };
       if (ray.intersectObject(VRUI.panel, false)[0]) return { type: 'panel' };
     }
+
     const list = Object.values(S.meshes).filter((m) => m.visible);
-    const hits = ray.intersectObjects(list, false);
+    const hits = ray.intersectObjects(list, false).sort((a, b) => a.distance - b.distance);
 
     let fallback = null;
-    let firstValid = null;
 
     for (const h of hits) {
       const id = h.object.userData.group;
       const g = GROUP[id];
       const op = h.object.material.opacity;
       if (!g || op < 0.3) continue;
+
+      if (S.mode === 'quiz') {
+        return { type: 'group', id };
+      }
+
       if (g.layer === 'cavidades' || op < 0.5) {
         if (!fallback) fallback = id;
         continue;
       }
-      firstValid = id;
-      break;
+
+      return { type: 'group', id };
     }
 
-    const pickedId = firstValid || fallback;
-    if (!pickedId) return null;
-
-    return { type: 'group', id: pickedId };
+    return fallback ? { type: 'group', id: fallback } : null;
   }
 
   function pickScreen(clientX, clientY) {
