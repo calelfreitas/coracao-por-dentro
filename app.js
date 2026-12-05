@@ -275,30 +275,26 @@
       if (hb) return { type: 'button', id: hb.object.userData.btn };
       if (ray.intersectObject(VRUI.panel, false)[0]) return { type: 'panel' };
     }
-
     const list = Object.values(S.meshes).filter((m) => m.visible);
-    const hits = ray.intersectObjects(list, false).sort((a, b) => a.distance - b.distance);
+    const hits = ray.intersectObjects(list, false);
 
-    let fallback = null;
-
-    for (const h of hits) {
-      const id = h.object.userData.group;
-      const g = GROUP[id];
-      const op = h.object.material.opacity;
-      if (!g || op < 0.3) continue;
-
-      if (S.mode === 'quiz') {
-        return { type: 'group', id };
+    if (S.mode === 'quiz' && S.quiz) {
+      const quizAlvo = Quiz.current().alvo;
+      if (quizAlvo && quizAlvo !== 'atrio_direito' && S.meshes[quizAlvo] && S.meshes[quizAlvo].visible && hits.some((h) => h.object.userData.group === quizAlvo)) {
+        return { type: 'group', id: quizAlvo };
       }
-
-      if (g.layer === 'cavidades' || op < 0.5) {
-        if (!fallback) fallback = id;
-        continue;
+      if (hits.length) {
+        return { type: 'group', id: hits[0].object.userData.group };
       }
-
-      return { type: 'group', id };
     }
 
+    let fallback = null;
+    for (const h of hits) {
+      const id = h.object.userData.group, op = h.object.material.opacity;
+      if (op < 0.3) continue;
+      if (GROUP[id].layer === 'cavidades' || op < 0.5) { if (!fallback) fallback = id; continue; }
+      return { type: 'group', id };
+    }
     return fallback ? { type: 'group', id: fallback } : null;
   }
 
