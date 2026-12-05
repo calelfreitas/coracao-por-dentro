@@ -1088,6 +1088,41 @@ table.results td {
     margin-bottom: 10px;
   }
 
+  .overlay {
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+
+  .card {
+    padding: 18px 16px;
+    border-radius: 16px;
+    max-height: calc(100dvh - 24px);
+  }
+
+  #modal[data-modal-kind="about"] .card h2 {
+    margin: 0 40px 10px 0;
+    font-size: 1.35rem;
+    line-height: 1.25;
+  }
+
+  #modal[data-modal-kind="about"] .card h3 {
+    margin: 14px 0 6px;
+    font-size: 0.98rem;
+  }
+
+  #modal[data-modal-kind="about"] .card p,
+  #modal[data-modal-kind="about"] .card li {
+    font-size: 0.95rem;
+    line-height: 1.42;
+  }
+
+  #modal[data-modal-kind="about"] .card p {
+    margin: 0 0 8px;
+  }
+
+  #modal[data-modal-kind="about"] .card li {
+    margin-bottom: 5px;
+  }
+
   .modebar {
     bottom: 0;
     width: 100%;
