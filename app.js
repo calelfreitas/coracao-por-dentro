@@ -40,7 +40,7 @@
   function savePref(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
   let scene, camEl, pivot, modelo, threeCam;
-  const R = { ray: new THREE.Raycaster(), v: new THREE.Vector3(), v2: new THREE.Vector3(), q: new THREE.Quaternion() };
+  const R = { ray: new THREE.Raycaster(), v: new THREE.Vector3(), v2: new THREE.Vector3(), q: new THREE.Quaternion(), box: new THREE.Box3(), sphere: new THREE.Sphere() };
   R.ray.far = 50;
 
   function camWorldPos(out = new THREE.Vector3()) { threeCam.updateMatrixWorld(true); return threeCam.getWorldPosition(out); }
@@ -142,6 +142,8 @@
       if (!id) return;
       const g = GROUP[id];
       if (id === 'veia_cava_inferior') trimBelow(o.geometry, -0.075);
+      o.geometry.computeBoundingBox();
+      o.geometry.computeBoundingSphere();
       S.centers[id] = centerOfIndexed(o.geometry);
       o.material = new THREE.MeshStandardMaterial({
         color: new THREE.Color(g.cor), roughness: 0.55, metalness: 0, side: THREE.DoubleSide,
@@ -269,6 +271,27 @@
     camEl.object3D.rotation.set(0, 0, 0);
   }
 
+  function nearTricuspidValve(ray) {
+    const mesh = S.meshes.valva_tricuspide;
+    if (!mesh || !mesh.visible || !S.layers.valvas) return false;
+    mesh.updateWorldMatrix(true, false);
+    if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+    R.sphere.copy(mesh.geometry.boundingSphere).applyMatrix4(mesh.matrixWorld);
+    R.sphere.radius *= 1.35;
+    if (!ray.intersectsSphere(R.sphere)) return false;
+
+    const pos = mesh.geometry.attributes.position;
+    if (!pos) return false;
+    const step = Math.max(1, Math.floor(pos.count / 120));
+    const maxDist = R.sphere.radius * 0.42;
+    const maxDistSq = maxDist * maxDist;
+    for (let i = 0; i < pos.count; i += step) {
+      R.v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+      if (ray.distanceSqToPoint(R.v) <= maxDistSq) return true;
+    }
+    return false;
+  }
+
   function pickWithRay(ray) {
     if (S.inVR && VRUI.group && VRUI.el.object3D.visible) {
       const hb = ray.intersectObjects(VRUI.buttons, false)[0];
@@ -283,9 +306,18 @@
       if (quizAlvo && quizAlvo !== 'atrio_direito' && S.meshes[quizAlvo] && S.meshes[quizAlvo].visible && hits.some((h) => h.object.userData.group === quizAlvo)) {
         return { type: 'group', id: quizAlvo };
       }
-      if (hits.length) {
-        return { type: 'group', id: hits[0].object.userData.group };
+      if (quizAlvo === 'valva_tricuspide' && nearTricuspidValve(ray)) {
+        return { type: 'group', id: 'valva_tricuspide' };
       }
+      if (hits.length) {
+        const validHit = hits.find((h) => h.object.material.opacity >= 0.3) || hits[0];
+        return { type: 'group', id: validHit.object.userData.group };
+      }
+    }
+
+    const tricuspidHit = hits.find((h) => h.object.userData.group === 'valva_tricuspide');
+    if (tricuspidHit && S.walls) {
+      return { type: 'group', id: 'valva_tricuspide' };
     }
 
     let fallback = null;
@@ -295,6 +327,11 @@
       if (GROUP[id].layer === 'cavidades' || op < 0.5) { if (!fallback) fallback = id; continue; }
       return { type: 'group', id };
     }
+
+    if ((S.walls || S.mode === 'enter') && (!fallback || fallback === 'ventriculos') && nearTricuspidValve(ray)) {
+      return { type: 'group', id: 'valva_tricuspide' };
+    }
+
     return fallback ? { type: 'group', id: fallback } : null;
   }
 
