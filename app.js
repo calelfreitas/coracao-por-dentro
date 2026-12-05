@@ -278,24 +278,26 @@
     const list = Object.values(S.meshes).filter((m) => m.visible);
     const hits = ray.intersectObjects(list, false);
 
-    if (S.mode === 'quiz' && S.quiz) {
-      const quizAlvo = Quiz.current().alvo;
-      if (quizAlvo && S.meshes[quizAlvo] && S.meshes[quizAlvo].visible && hits.some((h) => h.object.userData.group === quizAlvo)) {
-        return { type: 'group', id: quizAlvo };
+    let fallback = null;
+    let firstValid = null;
+
+    for (const h of hits) {
+      const id = h.object.userData.group;
+      const g = GROUP[id];
+      const op = h.object.material.opacity;
+      if (!g || op < 0.3) continue;
+      if (g.layer === 'cavidades' || op < 0.5) {
+        if (!fallback) fallback = id;
+        continue;
       }
-      if (hits.length) {
-        return { type: 'group', id: hits[0].object.userData.group };
-      }
+      firstValid = id;
+      break;
     }
 
-    let fallback = null;
-    for (const h of hits) {
-      const id = h.object.userData.group, op = h.object.material.opacity;
-      if (op < 0.3) continue;
-      if (GROUP[id].layer === 'cavidades' || op < 0.5) { if (!fallback) fallback = id; continue; }
-      return { type: 'group', id };
-    }
-    return fallback ? { type: 'group', id: fallback } : null;
+    const pickedId = firstValid || fallback;
+    if (!pickedId) return null;
+
+    return { type: 'group', id: pickedId };
   }
 
   function pickScreen(clientX, clientY) {
