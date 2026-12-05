@@ -205,12 +205,24 @@
     return scene.canvas.clientWidth / Math.max(1, scene.canvas.clientHeight);
   }
 
+  function hasActiveBottomPanel() {
+    const ids = ['#info', '#pathBar', '#enterBar', '#quizBar'];
+    return ids.some((sel) => {
+      const el = $(sel);
+      return el && !el.hidden;
+    });
+  }
+
   function fitDistance(scale) {
     const vfov = THREE.MathUtils.degToRad(threeCam.fov) / 2;
     const aspect = viewportAspect();
     const hfov = Math.atan(Math.tan(vfov) * aspect);
     const half = Math.min(vfov, hfov);
-    const pad = aspect < 1 ? 1.55 : 1.0;
+    const isPortrait = aspect < 1;
+    const isMobileViewport = window.innerWidth <= 820 || window.innerHeight <= 540;
+    const pad = isPortrait
+      ? (isMobileViewport ? 1.72 : 1.55)
+      : (isMobileViewport ? 1.32 : 1.08);
     const r = (s) => ((0.09 * s * 1.2) / Math.tan(half)) * pad;
     if (scale <= 8) return r(8);
     return r(scale) * 0.75;
@@ -230,14 +242,24 @@
       VRUI.place();
     } else {
       const aspect = viewportAspect();
-      const isNarrow = window.innerWidth <= 820 || aspect < 1;
-      const infoEl = $('#info');
-      const quizEl = $('#quizBar');
-      const hasBottomSheet = isNarrow && ((infoEl && !infoEl.hidden) || (quizEl && !quizEl.hidden));
-      const baseY = isNarrow ? 1.32 : 1.55;
-      const offsetY = isNarrow ? (hasBottomSheet ? -0.18 : -0.06) : 0;
+      const isPortrait = aspect < 1;
+      const isLandscapeMobile = !isPortrait && window.innerHeight <= 540;
+      const isMobileAny = window.innerWidth <= 820 || isLandscapeMobile;
+      const hasBottomSheet = isMobileAny && hasActiveBottomPanel();
+
+      const baseY = isPortrait ? 1.36 : (isLandscapeMobile ? 1.44 : 1.55);
+      let offsetY = 0;
+      let offsetX = 0;
+
+      if (isPortrait && hasBottomSheet) {
+        offsetY = -0.14;
+      } else if (isLandscapeMobile && hasBottomSheet) {
+        offsetY = 0.05;
+        offsetX = -0.12;
+      }
+
       p.rotation.set(0, 0, 0);
-      p.position.set(0, baseY + offsetY, -fitDistance(S.scale) * S.zoom);
+      p.position.set(offsetX, baseY + offsetY, -fitDistance(S.scale) * S.zoom);
     }
   }
 
