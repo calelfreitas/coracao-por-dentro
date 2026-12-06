@@ -12,6 +12,7 @@
   const VR_DIST = { 1: 0.45, 8: 1.2, 20: 2.0 };
   const ENTER_SCALE = 25;
   const GAZE_MS = 1500;
+  const GAZE_INTRO_DELAY_MS = 2500;
   const HILITE = new THREE.Color('#ffcf6b');
   const HINT = new THREE.Color('#7ee2a0');
   const BLUE = new THREE.Color('#4f9bff');
@@ -29,10 +30,11 @@
     walls: false, wallsBefore: false,
     layers: Object.fromEntries(C.LAYERS.map((l) => [l.id, l.inicial])),
     scale: 8, zoom: 1, rot: { x: 0, y: 0 }, baseYaw: 0,
+    autoRotate: false,
     mode: 'explore',
     path: { i: 0, anim: null }, enter: null, quiz: null, paused: false,
     audio: loadPref('coracao_audio', true), voice: null,
-    controllers: new Set(), gaze: { key: null, t0: 0, lock: null, last: 0 },
+    controllers: new Set(), gaze: { key: null, t0: 0, lock: null, last: 0, introUntil: 0 },
     fade: null, hover: null,
   };
 
@@ -48,6 +50,26 @@
   function camYaw() { const f = camForward(); return Math.atan2(-f.x, -f.z); }
   function platform() { return S.inVR ? 'vr' : (IS_MOBILE ? 'celular' : 'desktop'); }
   function isImmersiveSession() { return !!(scene && scene.is('vr-mode')); }
+
+  function rotateHeart(deltaY, deltaX = 0) {
+    S.rot.y = (S.rot.y + deltaY) % (Math.PI * 2);
+    S.rot.x = THREE.MathUtils.clamp(S.rot.x + deltaX, -1.4, 1.4);
+    if (modelo && S.mode !== 'enter') {
+      modelo.object3D.rotation.set(S.rot.x, S.rot.y, 0);
+    }
+  }
+
+  function prepareVRSessionState() {
+    S.selected = null;
+    S.hint = null;
+    S.autoRotate = false;
+    S.gaze.key = null;
+    S.gaze.t0 = 0;
+    S.gaze.lock = null;
+    S.gaze.last = 0;
+    S.gaze.introUntil = performance.now() + GAZE_INTRO_DELAY_MS;
+    if ($('#info')) $('#info').hidden = true;
+  }
 
   async function requestDeviceOrientationPermission() {
     try {
@@ -107,7 +129,7 @@
     syncLookControls();
     if (active) {
       UI.closeMenu();
-      UI.hideInfo();
+      if ($('#info')) $('#info').hidden = true;
       if ($('#modal') && !$('#modal').hidden) UI.closeModal();
     } else {
       UI.setMode();
@@ -116,17 +138,29 @@
   }
 
   function restoreExploreAfterVR() {
+    Speech.stop();
     S.inVR = false;
+    S.selected = null;
+    S.hint = null;
+    S.autoRotate = false;
+    S.gaze.key = null;
+    S.gaze.t0 = 0;
+    S.gaze.lock = null;
+    S.gaze.last = 0;
+    S.gaze.introUntil = 0;
     S.fade = null;
+
     if (fader) {
       fader.visible = false;
       fader.material.opacity = 0;
     }
     if (VRUI.el) VRUI.el.object3D.visible = false;
     if (Gaze.group) Gaze.group.visible = false;
+    Gaze.setProgress(0);
 
     if (S.mode === 'path') Path.exit();
     if (S.mode === 'enter') Enter.exit(true);
+    S.mode = 'explore';
 
     const floor = document.querySelector('#chao');
     if (floor && floor.object3D) floor.object3D.visible = true;
@@ -134,6 +168,7 @@
 
     S.rot = { x: 0, y: 0 };
     S.zoom = 1;
+    if ($('#info')) $('#info').hidden = true;
     resetLook();
     applyVRModeUI(false);
     applyVisuals();
@@ -142,6 +177,7 @@
     if (scene && scene.resize) scene.resize();
     setTimeout(() => {
       if (scene && scene.resize) scene.resize();
+      if ($('#info')) $('#info').hidden = true;
       placeModel();
     }, 80);
   }
@@ -162,7 +198,7 @@
   }
 
   async function exitVRMode() {
-    if (!S.inVR && !(scene && scene.is('vr-mode')) && !document.fullscreenElement) return;
+    restoreExploreAfterVR();
     if (scene && scene.is('vr-mode') && scene.exitVR) {
       try { scene.exitVR(); } catch (e) {}
     }
@@ -464,6 +500,8 @@
   function clearSelection() {
     S.selected = null;
     S.gaze.lock = null;
+    S.gaze.key = null;
+    S.gaze.t0 = 0;
     applyVisuals();
     UI.hideInfo();
     VRUI.refresh();
@@ -774,6 +812,20 @@
       case 'repeat': return Speech.speak(pathSpeech());
       case 'exit': return exitMode();
       case 'speak': return speakCurrent();
+      case 'rot-left':
+        S.autoRotate = false;
+        S.gaze.lock = null;
+        rotateHeart(-Math.PI / 4);
+        return VRUI.refresh();
+      case 'rot-right':
+        S.autoRotate = false;
+        S.gaze.lock = null;
+        rotateHeart(Math.PI / 4);
+        return VRUI.refresh();
+      case 'rot-auto':
+        S.autoRotate = !S.autoRotate;
+        S.gaze.lock = null;
+        return VRUI.refresh();
       case 'scale': return setScale(S.scale === 1 ? 8 : S.scale === 8 ? 20 : 1);
       case 'pause': return pausePlayback();
       case 'recenter': return recenter();
@@ -820,9 +872,10 @@
     }
   }
   function recenter() {
-    S.rot = { x: 0, y: 0 }; S.zoom = 1;
+    S.rot = { x: 0, y: 0 }; S.zoom = 1; S.autoRotate = false;
     if (S.mode === 'enter') { Enter.position(); VRUI.place(); }
     else { if (!isImmersiveSession()) resetLook(); placeModel(); }
+    VRUI.refresh();
     UI.toast('Recentralizado.');
   }
 
@@ -872,7 +925,7 @@
       this.tex.needsUpdate = true;
     },
     setButtons(list) {
-      const sig = list.map((b) => b.id + ':' + b.label).join('|');
+      const sig = list.map((b) => b.id + ':' + b.label + ':' + (b.primary ? 1 : 0)).join('|');
       if (sig === this.sig) return;
       this.sig = sig;
       this.buttons.forEach((b) => { this.group.remove(b); b.material.map.dispose(); b.material.dispose(); b.geometry.dispose(); });
@@ -918,20 +971,26 @@
 
       if (!S.selected || !GROUP[S.selected]) {
         const dica = S.controllers.size
-          ? 'Aponte o controle para uma parte do coração para ver o nome e a explicação.'
-          : 'Fixe o olhar por 1,5 s em uma parte do coração para abrir a janela dela.';
-        this.drawPanel('Como usar em RV', dica, 'A janela da estrutura abre ao selecionar uma parte.');
-        this.setButtons([]);
+          ? 'Aponte o controle para uma parte do coração para ver a explicação ou use as setas para girar.'
+          : 'Fixe o olhar por 1,5 s em uma parte do coração para abrir a janela dela ou use os botões para girar.';
+        this.drawPanel('Como usar em RV', dica, 'Use as setas abaixo para girar o coração em 360°.');
+        this.setButtons([
+          { id: 'rot-left', label: '◀ 45°' },
+          { id: 'rot-auto', label: S.autoRotate ? 'Parar giro' : 'Girar 360°', primary: S.autoRotate },
+          { id: 'rot-right', label: '45° ▶' },
+        ]);
         return;
       }
 
       const g = GROUP[S.selected];
       const foot = S.controllers.size
-        ? 'Aponte e aperte o gatilho para ouvir ou fechar.'
-        : 'Fixe o olhar 1,5 s nos botões para ouvir ou fechar.';
+        ? 'Aponte e aperte o gatilho nos botões abaixo.'
+        : 'Fixe o olhar 1,5 s nos botões para ouvir, girar ou fechar.';
       this.drawPanel(g.nome, g.texto, foot);
       this.setButtons([
         { id: 'speak', label: 'Ouvir', primary: true },
+        { id: 'rot-left', label: '◀ 45°' },
+        { id: 'rot-right', label: '45° ▶' },
         { id: 'exit', label: 'Fechar' },
       ]);
     },
@@ -979,8 +1038,17 @@
       threeCam.getWorldQuaternion(this.group.quaternion);
       if (now - S.gaze.last < 90) return;
       S.gaze.last = now;
+
       R.ray.set(p, d);
       const res = pickWithRay(R.ray);
+
+      if (!S.selected && now < S.gaze.introUntil && (!res || res.type !== 'button')) {
+        S.gaze.key = null;
+        S.gaze.t0 = now;
+        this.setProgress(0);
+        return;
+      }
+
       const key = res ? (res.type === 'button' ? 'b:' + res.id : res.type === 'group' ? 'g:' + res.id : null) : null;
       VRUI.setHover(res && res.type === 'button' ? res.id : null);
       if (key !== S.gaze.key) { S.gaze.key = key; S.gaze.t0 = now; if (key !== S.gaze.lock) S.gaze.lock = null; }
@@ -1073,14 +1141,14 @@
           async () => {
             if (S.mode === 'path') Path.exit();
             if (S.mode === 'enter') Enter.exit(true);
-            S.selected = null;
-            S.gaze.lock = null;
+            prepareVRSessionState();
             await requestDeviceOrientationPermission();
             await requestVRFullscreen();
             if (navigator.xr && navigator.xr.isSessionSupported) {
               try {
                 const ok = await navigator.xr.isSessionSupported('immersive-vr');
                 if (ok) {
+                  prepareVRSessionState();
                   S.inVR = true;
                   applyVRModeUI(true);
                   applyVisuals();
@@ -1089,6 +1157,7 @@
                 }
               } catch (e) {}
             }
+            prepareVRSessionState();
             S.inVR = true;
             applyVRModeUI(true);
             applyVisuals();
@@ -1189,7 +1258,10 @@
     },
 
     showInfo(id) {
-      if (S.mode !== 'explore' || S.inVR) return;
+      if (S.mode !== 'explore' || S.inVR) {
+        $('#info').hidden = true;
+        return;
+      }
       const g = GROUP[id];
       $('#infoTitle').textContent = g.nome; $('#infoText').textContent = g.texto;
       $('#info').hidden = false;
@@ -1445,6 +1517,7 @@
       const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
       if (isImmersiveSession() || S.mode === 'enter') return;
       if (ptrs.size === 1 && !multi) {
+        S.autoRotate = false;
         S.rot.y += dx * 0.008; S.rot.x = THREE.MathUtils.clamp(S.rot.x + dy * 0.008, -1.4, 1.4);
         modelo.object3D.rotation.set(S.rot.x, S.rot.y, 0);
       } else if (ptrs.size === 2 && pinch) {
@@ -1488,6 +1561,7 @@
 
       sc.addEventListener('enter-vr', () => {
         if (!sc.is('vr-mode')) return;
+        prepareVRSessionState();
         S.inVR = true;
         applyVRModeUI(true);
         setTimeout(() => { placeModel(); VRUI.refresh(); }, 400);
@@ -1502,6 +1576,9 @@
       tickFade(now);
       if (!S.ready) return;
       Path.tick(now);
+      if (S.autoRotate && !S.paused && S.mode !== 'enter' && modelo) {
+        rotateHeart(0.012);
+      }
       if (S.mode === 'enter' && headlamp) camWorldPos(headlamp.position);
       if (S.hint && S.meshes[S.hint]) S.meshes[S.hint].material.emissiveIntensity = REDUCED ? 0.8 : 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(now * 0.008));
       if (S.inVR) {
