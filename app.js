@@ -48,6 +48,31 @@
   function camYaw() { const f = camForward(); return Math.atan2(-f.x, -f.z); }
   function platform() { return S.inVR ? 'vr' : (IS_MOBILE ? 'celular' : 'desktop'); }
 
+  function syncLookControls() {
+    if (!camEl) return;
+    if (S.inVR) {
+      camEl.setAttribute('look-controls', {
+        mouseEnabled: true,
+        touchEnabled: true,
+        magicWindowTrackingEnabled: true,
+      });
+      return;
+    }
+    if (S.mode === 'enter') {
+      camEl.setAttribute('look-controls', {
+        mouseEnabled: true,
+        touchEnabled: true,
+        magicWindowTrackingEnabled: IS_MOBILE,
+      });
+    } else {
+      camEl.setAttribute('look-controls', {
+        mouseEnabled: false,
+        touchEnabled: false,
+        magicWindowTrackingEnabled: false,
+      });
+    }
+  }
+
   function syncRecenterVisibility() {
     const rec = $('#btnRecenter');
     if (!rec) return;
@@ -60,6 +85,7 @@
 
   function applyVRModeUI(active) {
     document.body.classList.toggle('vr-active', !!active);
+    syncLookControls();
     if (active) {
       UI.closeMenu();
       UI.hideInfo();
@@ -483,10 +509,10 @@
       if (!cfg || !S.ready) return;
       if (S.mode === 'quiz') return UI.toast('Encerre o desafio antes de entrar no coração.');
       if (S.mode === 'path') Path.exit();
-      if (!S.inVR) camEl.setAttribute('look-controls', { mouseEnabled: true, touchEnabled: true, magicWindowTrackingEnabled: IS_MOBILE });
       fade(() => {
         if (!S.inVR) resetLook();
         S.mode = 'enter'; S.selected = null; S.enter = { cfg, key };
+        syncLookControls();
         this.position();
         applyVisuals(); UI.setMode(); VRUI.refresh();
         Speech.speak(this.speechText(), true && S.audio);
@@ -528,7 +554,8 @@
       const done = () => {
         S.mode = 'explore'; S.enter = null; headlamp.intensity = 0;
         document.querySelector('#chao').object3D.visible = true;
-        if (!S.inVR) { camEl.setAttribute('look-controls', { mouseEnabled: false, touchEnabled: false, magicWindowTrackingEnabled: false }); resetLook(); }
+        syncLookControls();
+        if (!S.inVR) resetLook();
         placeModel(); applyVisuals(); UI.setMode(); VRUI.refresh(); Speech.stop();
       };
       noFade ? done() : fade(done);
@@ -627,7 +654,7 @@
         tempo_ms: Math.round(performance.now() - q.t0), erros: q.erros, dica: q.dica, pulou, plataforma: platform(),
       });
     },
-    skip() { if (!S.quiz || S.quiz.locked) return; this.record(true); this.next(); },
+    skip() { if (!S.quiz || q.locked) return; this.record(true); this.next(); },
     next() {
       const q = S.quiz;
       q.i++;
@@ -1380,6 +1407,7 @@
         headlamp = new THREE.PointLight(0xfff1dd, 0, 0, 0); sc.object3D.add(headlamp);
         Gaze.init(sc.object3D);
         setupPointer();
+        syncLookControls();
         placeModel();
         syncRecenterVisibility();
       };
