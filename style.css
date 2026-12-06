@@ -1034,6 +1034,10 @@ table.results td {
     white-space: normal;
   }
 
+  #btnRecenter.mobile-hidden {
+    display: none !important;
+  }
+
   #btnRecenter {
     right: max(12px, env(safe-area-inset-right));
     bottom: max(12px, env(safe-area-inset-bottom));
@@ -1161,10 +1165,35 @@ table.results td {
   .modebar .row .btn {
     width: 100%;
     min-height: 38px;
-    padding: 6px 10px;
-    font-size: 0.86rem;
+    padding: 6px 8px;
+    font-size: 0.84rem;
     white-space: normal;
     line-height: 1.2;
+  }
+
+  #enterBar .row .btn {
+    font-size: 0.82rem;
+    padding: 6px 8px;
+  }
+
+  #pathBar .row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #pathBar #pathPrev {
+    order: 1;
+  }
+
+  #pathBar #pathNext {
+    order: 2;
+  }
+
+  #pathBar #pathRepeat {
+    order: 3;
+  }
+
+  #pathBar #pathExit {
+    order: 4;
   }
 
   .modebar.quiz {
