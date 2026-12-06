@@ -806,7 +806,7 @@
       case 'enter-ad': return Enter.start('atrio_direito');
       case 'enter-ve': return Enter.start('ventriculo_esquerdo');
       case 'quiz': return S.inVR ? UI.toast('Inicie o desafio fora do VR para digitar o código.') : UI.openQuizStart();
-      case 'walls': S.walls = !S.walls; if (S.mode === 'path') S.wallsBefore = S.walls; UI.syncControls(); applyVisuals(); return VRUI.refresh();
+      case 'walls': S.walls = !S.walls; S.gaze.lock = null; if (S.mode === 'path') S.wallsBefore = S.walls; UI.syncControls(); applyVisuals(); return VRUI.refresh();
       case 'next': return Path.go(S.path.i + 1);
       case 'prev': return Path.go(S.path.i - 1);
       case 'repeat': return Speech.speak(pathSpeech());
@@ -978,6 +978,7 @@
           { id: 'rot-left', label: '◀ 45°' },
           { id: 'rot-auto', label: S.autoRotate ? 'Parar giro' : 'Girar 360°', primary: S.autoRotate },
           { id: 'rot-right', label: '45° ▶' },
+          { id: 'walls', label: 'Transparente', primary: S.walls },
         ]);
         return;
       }
@@ -1650,3 +1651,4 @@
     }
   });
 })();
+```[cite: 2]
