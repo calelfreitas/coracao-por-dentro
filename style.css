@@ -1175,9 +1175,17 @@ table.results td {
     padding-right: 14px;
   }
 
+  #enterBar .row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+
   #enterBar .row .btn {
+    width: 100%;
+    min-width: 0;
     font-size: 0.84rem;
-    padding: 6px 10px;
+    padding: 6px 8px;
+    white-space: nowrap;
   }
 
   #pathBar .row {
