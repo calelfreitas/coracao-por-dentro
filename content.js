@@ -145,7 +145,7 @@ window.CONTENT = (function () {
       nota: 'Arraste a tela para olhar ao redor.',
       nota_celular: 'Gire a cabeça ou arraste a tela para olhar ao redor.',
       nota_vr: 'Gire a cabeça para olhar ao redor.',
-      botaoSair: 'Sair do Ventrículo Esquerdo',
+      botaoSair: 'Sair do Ventrículo',
     },
   };
 
