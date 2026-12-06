@@ -49,22 +49,30 @@
   function platform() { return S.inVR ? 'vr' : (IS_MOBILE ? 'celular' : 'desktop'); }
   function isImmersiveSession() { return !!(scene && scene.is('vr-mode')); }
 
+  async function requestDeviceOrientationPermission() {
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        await DeviceOrientationEvent.requestPermission();
+      }
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        await DeviceMotionEvent.requestPermission();
+      }
+    } catch (e) {}
+  }
+
   function syncLookControls() {
     if (!camEl) return;
-    if (isImmersiveSession()) {
+    if (S.inVR) {
       camEl.setAttribute('look-controls', {
         mouseEnabled: true,
         touchEnabled: true,
         magicWindowTrackingEnabled: true,
       });
-      return;
-    }
-    if (S.inVR) {
-      camEl.setAttribute('look-controls', {
-        mouseEnabled: true,
-        touchEnabled: true,
-        magicWindowTrackingEnabled: IS_MOBILE,
-      });
+      const lc = camEl.components['look-controls'];
+      if (lc) {
+        lc.magicWindowTrackingEnabled = true;
+        if (lc.enableMagicWindow) lc.enableMagicWindow();
+      }
       return;
     }
     if (S.mode === 'enter') {
@@ -79,6 +87,8 @@
         touchEnabled: false,
         magicWindowTrackingEnabled: false,
       });
+      const lc = camEl.components['look-controls'];
+      if (lc && lc.disableMagicWindow) lc.disableMagicWindow();
     }
   }
 
@@ -413,6 +423,7 @@
   }
 
   function pickScreen(clientX, clientY) {
+    if (S.inVR) return;
     const r = scene.canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     threeCam.updateMatrixWorld(true);
@@ -1055,6 +1066,7 @@
             if (S.mode === 'enter') Enter.exit(true);
             S.selected = null;
             S.gaze.lock = null;
+            await requestDeviceOrientationPermission();
             await requestVRFullscreen();
             if (navigator.xr && navigator.xr.isSessionSupported) {
               try {
