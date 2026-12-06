@@ -48,6 +48,16 @@
   function camYaw() { const f = camForward(); return Math.atan2(-f.x, -f.z); }
   function platform() { return S.inVR ? 'vr' : (IS_MOBILE ? 'celular' : 'desktop'); }
 
+  function syncRecenterVisibility() {
+    const rec = $('#btnRecenter');
+    if (!rec) return;
+    const isMobileView = IS_MOBILE || window.innerWidth <= 820;
+    const menuOpen = isMobileView && $('#sidebar') && $('#sidebar').classList.contains('open');
+    const splashOpen = $('#splash') && !$('#splash').hidden;
+    const hideInMobile = isMobileView && (menuOpen || splashOpen || !S.started || S.inVR);
+    rec.classList.toggle('mobile-hidden', hideInMobile);
+  }
+
   function applyVRModeUI(active) {
     document.body.classList.toggle('vr-active', !!active);
     if (active) {
@@ -57,6 +67,7 @@
     } else if (S.selected && S.mode === 'explore') {
       UI.showInfo(S.selected);
     }
+    syncRecenterVisibility();
   }
 
   async function requestVRFullscreen() {
@@ -1025,6 +1036,7 @@
 
       $('#btnStart').addEventListener('click', () => {
         $('#splash').hidden = true; S.started = true;
+        syncRecenterVisibility();
         placeModel();
         Speech.speak('Bem-vindo ao Coração por Dentro. Toque ou clique em uma estrutura para ouvir o nome dela.');
         setTimeout(() => this.checkVoice(), 800);
@@ -1032,6 +1044,7 @@
 
       document.addEventListener('keydown', (e) => this.onKey(e));
       this.syncControls();
+      syncRecenterVisibility();
     },
 
     checkVoice() {
@@ -1047,6 +1060,7 @@
       sb.classList.toggle('open', isMobile && open);
       sb.classList.toggle('closed', !isMobile && !open);
       $('#btnMenu').setAttribute('aria-expanded', String(open));
+      syncRecenterVisibility();
     },
     closeMenu() { this.toggleMenu(false); },
 
@@ -1351,7 +1365,7 @@
       e.preventDefault();
       S.zoom = THREE.MathUtils.clamp(S.zoom * Math.exp(e.deltaY * 0.001), 0.35, 2.5); placeModel();
     }, { passive: false });
-    window.addEventListener('resize', () => setTimeout(placeModel, 50));
+    window.addEventListener('resize', () => setTimeout(() => { placeModel(); syncRecenterVisibility(); }, 50));
   }
 
   AFRAME.registerComponent('app-root', {
@@ -1366,6 +1380,7 @@
         Gaze.init(sc.object3D);
         setupPointer();
         placeModel();
+        syncRecenterVisibility();
       };
       if (sc.hasLoaded) boot(); else sc.addEventListener('loaded', boot);
 
