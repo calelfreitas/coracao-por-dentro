@@ -909,13 +909,22 @@
       this.buttons.forEach((b) => this.drawButton(b, b.userData.btn === id));
     },
     refresh() {
-      if (!this.el) return;
-      if (!S.inVR || !S.selected || !GROUP[S.selected]) {
-        this.el.object3D.visible = false;
+      if (!this.el || !S.inVR) {
+        if (this.el) this.el.object3D.visible = false;
         return;
       }
       this.el.object3D.visible = true;
       this.place();
+
+      if (!S.selected || !GROUP[S.selected]) {
+        const dica = S.controllers.size
+          ? 'Aponte o controle para uma parte do coração para ver o nome e a explicação.'
+          : 'Fixe o olhar por 1,5 s em uma parte do coração para abrir a janela dela.';
+        this.drawPanel('Como usar em RV', dica, 'A janela da estrutura abre ao selecionar uma parte.');
+        this.setButtons([]);
+        return;
+      }
+
       const g = GROUP[S.selected];
       const foot = S.controllers.size
         ? 'Aponte e aperte o gatilho para ouvir ou fechar.'
