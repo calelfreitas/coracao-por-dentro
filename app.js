@@ -61,8 +61,8 @@
     }
     if (S.inVR) {
       camEl.setAttribute('look-controls', {
-        mouseEnabled: false,
-        touchEnabled: false,
+        mouseEnabled: true,
+        touchEnabled: true,
         magicWindowTrackingEnabled: IS_MOBILE,
       });
       return;
@@ -310,11 +310,10 @@
     if (S.inVR) {
       const c = camWorldPos(), yaw = camYaw(), d = VR_DIST[S.scale] * S.zoom;
       S.baseYaw = yaw;
-      const sideOffset = isImmersiveSession() ? 0 : 0.24;
       p.position.set(
-        c.x - Math.sin(yaw) * d + Math.cos(yaw) * sideOffset,
+        c.x - Math.sin(yaw) * d,
         c.y - 0.12,
-        c.z - Math.cos(yaw) * d - Math.sin(yaw) * sideOffset
+        c.z - Math.cos(yaw) * d
       );
       p.rotation.set(0, yaw, 0);
       VRUI.place();
@@ -371,7 +370,7 @@
   }
 
   function pickWithRay(ray) {
-    if (S.inVR && VRUI.group && VRUI.el.object3D.visible) {
+    if (S.inVR && VRUI.group && VRUI.el && VRUI.el.object3D.visible) {
       const hb = ray.intersectObjects(VRUI.buttons, false)[0];
       if (hb) return { type: 'button', id: hb.object.userData.btn };
       if (ray.intersectObject(VRUI.panel, false)[0]) return { type: 'panel' };
@@ -451,7 +450,13 @@
     VRUI.refresh();
   }
 
-  function clearSelection() { S.selected = null; applyVisuals(); UI.hideInfo(); VRUI.refresh(); }
+  function clearSelection() {
+    S.selected = null;
+    S.gaze.lock = null;
+    applyVisuals();
+    UI.hideInfo();
+    VRUI.refresh();
+  }
 
   const Path = {
     curve: null, sphere: null, glow: null, line: null, ts: [],
@@ -777,7 +782,7 @@
     if (S.mode === 'enter') return Speech.speak(Enter.speechText(), true);
     if (S.mode === 'quiz') return Speech.speak(Quiz.current().pergunta, true);
     if (S.selected) return Speech.speak(GROUP[S.selected].nome + '. ' + GROUP[S.selected].texto, true);
-    Speech.speak('Toque, clique ou olhe para uma estrutura para ouvir o nome dela.', true);
+    Speech.speak('Olhe fixamente para uma parte do coração para ouvir a explicação dela.', true);
   }
   function setScale(s) {
     S.scale = s; S.zoom = 1; UI.syncControls();
@@ -835,12 +840,12 @@
       if (!this.el || !S.inVR) return;
       const c = camWorldPos(), yaw = camYaw();
       const immersive = isImmersiveSession();
-      const off = immersive ? (S.mode === 'enter' ? 0.75 : 0.6) : 0.36;
-      const d = immersive ? (S.mode === 'enter' ? 0.7 : 0.85) : 1.05;
+      const off = immersive ? 0.52 : 0.34;
+      const d = immersive ? 0.92 : 1.05;
       const a = yaw + off;
       this.el.object3D.position.set(c.x - Math.sin(a) * d, c.y - 0.12, c.z - Math.cos(a) * d);
       this.el.object3D.lookAt(c.x, c.y - 0.12, c.z);
-      this.el.object3D.scale.setScalar(immersive ? 1 : 0.82);
+      this.el.object3D.scale.setScalar(immersive ? 0.95 : 0.8);
     },
     drawPanel(title, body, foot) {
       const ctx = this.ctx, W = 1024, H = 512;
@@ -892,38 +897,23 @@
       this.hovered = id;
       this.buttons.forEach((b) => this.drawButton(b, b.userData.btn === id));
     },
-    refresh(extra) {
+    refresh() {
       if (!this.el) return;
-      let title, body, foot = '', btns;
-      const wallsLbl = S.walls ? 'Paredes: opacas' : 'Paredes: transp.';
-      if (S.mode === 'path') {
-        const st = C.PATH_STEPS[S.path.i];
-        const isLast = S.path.i === C.PATH_STEPS.length - 1;
-        title = `Passo ${S.path.i + 1} de ${C.PATH_STEPS.length}: ${st.titulo}`; body = st.texto + (st.nota ? '\n' + st.nota : '');
-        btns = [
-          { id: 'repeat', label: 'Repetir' },
-          { id: 'prev', label: 'Anterior' },
-          { id: 'next', label: isLast ? 'Concluir' : 'Próximo', primary: true },
-          { id: 'walls', label: wallsLbl },
-          ...(isLast ? [] : [{ id: 'exit', label: 'Sair' }]),
-        ];
-      } else if (S.mode === 'enter') {
-        const cfg = S.enter.cfg, n = Enter.note();
-        title = cfg.titulo;
-        body = cfg.texto + (n ? '\n' + n : '');
-        btns = [{ id: 'speak', label: 'Ouvir' }, { id: 'exit', label: enterExitLabel(), primary: true }];
-      } else if (S.mode === 'quiz') {
-        title = `Pergunta ${S.quiz.i + 1} de ${S.quiz.order.length}`; body = Quiz.current().pergunta + (extra ? '\n' + extra : '');
-        btns = [{ id: 'walls', label: wallsLbl }, { id: 'speak', label: 'Ouvir' }, { id: 'skip', label: 'Pular' }, { id: 'quiz-exit', label: 'Encerrar' }];
-      } else {
-        if (S.selected) { title = GROUP[S.selected].nome; body = GROUP[S.selected].texto; }
-        else { title = 'Coração por Dentro'; body = 'Aponte o controle (ou olhe por 1,5 s) para uma estrutura para ver o nome e ouvir a explicação.'; }
-        btns = [{ id: 'walls', label: wallsLbl }, { id: 'path', label: 'Trajeto' }, { id: 'enter-ad', label: 'Entrar AD' }, { id: 'enter-ve', label: 'Entrar VE' },
-          { id: 'speak', label: 'Ouvir' }, { id: 'scale', label: `Escala ${S.scale}×` }, { id: 'recenter', label: 'Recentrar' }];
+      if (!S.inVR || !S.selected || !GROUP[S.selected]) {
+        this.el.object3D.visible = false;
+        return;
       }
-      foot = S.controllers.size ? 'Gatilho do controle seleciona.' : (isImmersiveSession() ? 'Olhe fixamente 1,5 s para selecionar.' : 'Clique, toque ou olhe fixamente 1,5 s.');
-      this.drawPanel(title, body, foot);
-      this.setButtons(btns);
+      this.el.object3D.visible = true;
+      this.place();
+      const g = GROUP[S.selected];
+      const foot = S.controllers.size
+        ? 'Aponte e aperte o gatilho para ouvir ou fechar.'
+        : 'Fixe o olhar 1,5 s nos botões para ouvir ou fechar.';
+      this.drawPanel(g.nome, g.texto, foot);
+      this.setButtons([
+        { id: 'speak', label: 'Ouvir', primary: true },
+        { id: 'exit', label: 'Fechar' },
+      ]);
     },
   };
 
@@ -961,7 +951,7 @@
       this.prog.geometry = new THREE.RingGeometry(0.016, 0.022, 32, 1, Math.PI / 2, -Math.max(0.001, k * Math.PI * 2));
     },
     tick(now) {
-      const active = S.inVR && S.controllers.size === 0 && (isImmersiveSession() || IS_MOBILE);
+      const active = S.inVR && S.controllers.size === 0;
       this.group.visible = active;
       if (!active) return;
       const p = camWorldPos(), d = camForward();
@@ -1061,6 +1051,10 @@
           'Sim',
           'Não',
           async () => {
+            if (S.mode === 'path') Path.exit();
+            if (S.mode === 'enter') Enter.exit(true);
+            S.selected = null;
+            S.gaze.lock = null;
             await requestVRFullscreen();
             if (navigator.xr && navigator.xr.isSessionSupported) {
               try {
@@ -1068,6 +1062,7 @@
                 if (ok) {
                   S.inVR = true;
                   applyVRModeUI(true);
+                  applyVisuals();
                   scene.enterVR();
                   return;
                 }
@@ -1075,14 +1070,13 @@
             }
             S.inVR = true;
             applyVRModeUI(true);
-            if (VRUI.el) VRUI.el.object3D.visible = true;
+            applyVisuals();
             if (IS_MOBILE && screen.orientation && screen.orientation.lock) {
               try { await screen.orientation.lock('landscape'); } catch (e) {}
             }
             placeModel();
-            VRUI.place();
             VRUI.refresh();
-            UI.toast('Modo VR ativado. Arraste para girar o coração ou pressione Esc para sair.');
+            UI.toast('Fixe o olhar em uma parte do coração para ver sua descrição. Esc para sair.');
           }
         );
       });
@@ -1224,9 +1218,9 @@
     quizFeedback(msg, cls) { const f = $('#quizFeedback'); f.textContent = msg; f.className = 'feedback ' + (cls || ''); },
 
     toast(msg, ms = 2600) {
+      if (S.inVR) return;
       const t = $('#toast'); t.textContent = msg; t.hidden = false;
       clearTimeout(this._tt); this._tt = setTimeout(() => (t.hidden = true), ms);
-      if (S.inVR) VRUI.refresh(msg);
     },
 
     modal(title, content) {
@@ -1475,8 +1469,7 @@
         if (!sc.is('vr-mode')) return;
         S.inVR = true;
         applyVRModeUI(true);
-        VRUI.el.object3D.visible = true;
-        setTimeout(() => { if (S.mode === 'enter') { Enter.position(); VRUI.place(); } else placeModel(); VRUI.refresh(); }, 400);
+        setTimeout(() => { placeModel(); VRUI.refresh(); }, 400);
       });
       sc.addEventListener('exit-vr', () => {
         restoreExploreAfterVR();
