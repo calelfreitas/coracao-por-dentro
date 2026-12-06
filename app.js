@@ -54,7 +54,7 @@
     const isMobileView = IS_MOBILE || window.innerWidth <= 820;
     const menuOpen = isMobileView && $('#sidebar') && $('#sidebar').classList.contains('open');
     const splashOpen = $('#splash') && !$('#splash').hidden;
-    const hideInMobile = isMobileView && (menuOpen || splashOpen || !S.started || S.inVR);
+    const hideInMobile = isMobileView && (menuOpen || splashOpen || !S.started || S.inVR || S.mode === 'enter');
     rec.classList.toggle('mobile-hidden', hideInMobile);
   }
 
@@ -745,7 +745,7 @@
   function enterExitLabel() {
     if (!S.enter) return 'Sair do Coração';
     return S.enter.cfg.botaoSair || (
-      S.enter.key === 'atrio_direito' ? 'Sair do Átrio direito' : 'Sair do Ventrículo Esquerdo'
+      S.enter.key === 'atrio_direito' ? 'Sair do Átrio Direito' : 'Sair do Ventrículo'
     );
   }
 
@@ -1124,6 +1124,7 @@
         $('#enterExit').textContent = enterExitLabel();
       }
       this.syncControls();
+      syncRecenterVisibility();
       placeModel();
     },
 
