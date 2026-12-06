@@ -1171,9 +1171,13 @@ table.results td {
     line-height: 1.2;
   }
 
+  #enterBar {
+    padding-right: 14px;
+  }
+
   #enterBar .row .btn {
-    font-size: 0.82rem;
-    padding: 6px 8px;
+    font-size: 0.84rem;
+    padding: 6px 10px;
   }
 
   #pathBar .row {
