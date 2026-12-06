@@ -972,8 +972,8 @@
       if (!S.selected || !GROUP[S.selected]) {
         const dica = S.controllers.size
           ? 'Aponte o controle para uma parte do coração para ver a explicação ou use as setas para girar.'
-          : 'Fixe o olhar por 1,5 s em uma parte do coração para abrir a janela dela ou use os botões para girar.';
-        this.drawPanel('Como usar em RV', dica, 'Use as setas abaixo para girar o coração em 360°.');
+          : 'Mova o mouse para olhar, fixe o olhar por 1,5 s em uma parte do coração ou use as setas para girar.';
+        this.drawPanel('Como usar em RV', dica, 'Gire o coração apenas pelos botões de seta.');
         this.setButtons([
           { id: 'rot-left', label: '◀ 45°' },
           { id: 'rot-auto', label: S.autoRotate ? 'Parar giro' : 'Girar 360°', primary: S.autoRotate },
@@ -1044,6 +1044,13 @@
 
       if (!S.selected && now < S.gaze.introUntil && (!res || res.type !== 'button')) {
         S.gaze.key = null;
+        S.gaze.t0 = now;
+        this.setProgress(0);
+        return;
+      }
+
+      if (res && res.type === 'group' && res.id === S.selected) {
+        S.gaze.key = 'g:' + res.id;
         S.gaze.t0 = now;
         this.setProgress(0);
         return;
@@ -1505,7 +1512,7 @@
     });
     cv.addEventListener('pointermove', (e) => {
       const p = ptrs.get(e.pointerId);
-      if (S.inVR && !isImmersiveSession() && !p && e.pointerType === 'mouse') {
+      if (S.inVR && !isImmersiveSession() && e.pointerType === 'mouse') {
         const r = cv.getBoundingClientRect();
         const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
         threeCam.updateMatrixWorld(true);
@@ -1515,7 +1522,7 @@
       }
       if (!p) return;
       const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-      if (isImmersiveSession() || S.mode === 'enter') return;
+      if (S.inVR || isImmersiveSession() || S.mode === 'enter') return;
       if (ptrs.size === 1 && !multi) {
         S.autoRotate = false;
         S.rot.y += dx * 0.008; S.rot.x = THREE.MathUtils.clamp(S.rot.x + dy * 0.008, -1.4, 1.4);
